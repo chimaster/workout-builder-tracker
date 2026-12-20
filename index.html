@@ -376,13 +376,15 @@
 
 <body>
   <main id="app"></main>
-  <div class="timer" id="timer"><b id="tt">0:00</b><span class="sp mute"
-      style="color:inherit;opacity:.7">Rest</span><button class="btn" onclick="rt(-15)">−15</button><button class="btn"
-      onclick="rt(15)">+15</button><button class="btn" onclick="rt(0,1)">Skip</button></div>
+  <div class="timer" id="timer"><b id="tt">0:00</b><span class="sp mute" id="tl"
+      style="color:inherit;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">Rest</span><button
+      class="btn" id="t15a" onclick="rt(-15)">−15</button><button class="btn" id="t15b"
+      onclick="rt(15)">+15</button><button class="btn" onclick="tskip()">Skip</button><button class="btn" id="tstop"
+      style="display:none" onclick="tstop()">Stop</button></div>
   <nav class="tabs" id="tabs"></nav>
   <div id="modal"></div>
   <script>
-    const T = { weights: { l: 'Weights', e: '🏋️', col: '--w', f: ['kg', 'reps'], rest: 120, sub: 'Sets × reps' }, agility: { l: 'Agility', e: '⚡', col: '--a', f: ['sec', 'reps'], rest: 45, sub: 'Drills & rounds' }, ballet: { l: 'Ballet', e: '🩰', col: '--b', f: ['min', 'effort 1-10'], rest: 0, sub: 'Class segments' }, cardio: { l: 'Cardio', e: '🏃', col: '--c', f: ['min', 'km'], rest: 0, sub: 'Time & distance' } };
+    const T = { weights: { l: 'Weights', e: '🏋️', col: '--w', f: ['kg', 'reps'], rest: 120, sub: 'Sets × reps' }, agility: { l: 'Agility', e: '⚡', col: '--a', f: ['sec', 'target sec'], rest: 45, sub: 'Drills & rounds' }, ballet: { l: 'Ballet', e: '🩰', col: '--b', f: ['min', 'effort 1-10'], rest: 0, sub: 'Class segments' }, cardio: { l: 'Cardio', e: '🏃', col: '--c', f: ['min', 'km'], rest: 0, sub: 'Time & distance' } };
     const GE = { Chest: '🛡️', Back: '🧗', Legs: '🦵', Shoulders: '🤷', Arms: '💪', Core: '🎯', Ladder: '🪜', Cones: '🔺', Jumps: '🦘', Barre: '🩰', Centre: '🌀', Pointe: '✨', Run: '🏃', Machine: '🚴', Other: '⭐', Custom: '⭐', Speed: '💨' };
     const LIB = {
       weights: { Chest: 'Bench Press,Incline Dumbbell Press,Chest Fly,Push-up,Cable Crossover', Back: 'Deadlift,Pull-up,Barbell Row,Lat Pulldown,Seated Cable Row', Legs: 'Squat,Leg Press,Romanian Deadlift,Lunge,Calf Raise,Hip Thrust', Shoulders: 'Overhead Press,Lateral Raise,Face Pull,Rear Delt Fly', Arms: 'Bicep Curl,Hammer Curl,Tricep Pushdown,Skull Crusher,Dip', Core: 'Plank,Hanging Leg Raise,Cable Crunch,Russian Twist' },
@@ -447,7 +449,7 @@ ${(S.rt || []).length ? `<h2>Routines</h2>` + S.rt.map(r => `<div class="card ro
 ${A.items.map((it, i) => `<div class="card" style="${ssLab(A.items, i) ? 'border-left:6px solid ' + ssCol(A.items, i) + (ssMid(A.items, i) ? ';margin-bottom:3px' : '') : ''}"><div class="ex"><div class="th" style="background:${col(A.t)}">${GE[it.g] || '⭐'}</div><div class="sp"><b>${it.n}</b>${ssLab(A.items, i) ? `<div class="mute" style="color:${ssCol(A.items, i)};font-weight:700">Superset ${ssLab(A.items, i)}</div>` : ''}</div>${A.t === 'weights' && i > 0 ? `<button class="btn" onclick="ssT(S.act.items,${i});save();draw()">${it.ss && it.ss === A.items[i - 1].ss ? '🔗 Linked' : '🔗 Link'}</button>` : ''}<button class="btn" onclick="S.act.items.splice(${i},1);save();draw()">✕</button></div>${sg(A.t, it.n)}
 <div class="sets"><span>Set</span><span class="prev">Last</span><span class="prev">${fl(A.t, 0)}</span><span class="prev">${fl(A.t, 1)}</span><span></span>
 ${it.sets.map((s, j) => { const p = prev(A.t, it.n)[j]; return `<span class="prev">${j + 1}</span><span class="prev">${p ? p.a + '×' + p.b : '–'}</span><input type="number" inputmode="decimal" placeholder="${p ? p.a : ''}" value="${s.a}" oninput="inp(${i},${j},'a',this.value)"><input type="number" inputmode="decimal" placeholder="${p ? p.b : ''}" value="${s.b}" oninput="inp(${i},${j},'b',this.value)"><button class="chk ${s.d ? 'on' : ''}" onclick="chk(${i},${j})">✓</button>` }).join('')}</div>
-<button class="btn full" onclick="addSet(${i})">+ Add set</button></div>`).join('')}
+${A.t === 'agility' ? `<button class="btn full" style="background:var(--a);border-color:var(--a);color:#fff" onclick="startW(${i})">▶ Start timer · ${wOf(it, Math.max(0, it.sets.findIndex(x => !x.d)))}s work / ${rv('agility')}s rest</button>` : ''}<button class="btn full" onclick="addSet(${i})">+ Add set</button></div>`).join('')}
 <button class="btn p full" onclick="sheet='pick';draw()">+ Add ${A.t === 'ballet' ? 'segment' : A.t === 'weights' ? 'exercise' : A.t === 'agility' ? 'drill' : 'activity'}</button>
 ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><input class="q" id="rn" placeholder="Name this routine, e.g. Push Day" style="margin:0"><button class="btn" onclick="saveRt()">Save</button></div>${rmsg ? `<div class="mute" style="margin-top:6px">${rmsg}</div>` : ''}</div>` : ''}<button class="btn p full" style="background:var(--c);border-color:var(--c);color:#fff" onclick="finish()">Finish session</button>
 <button class="btn full" onclick="arm('x',()=>{S.act=null;rEnd=0;save();draw()})">${armed === 'x' ? 'Tap again to discard' : 'Discard session'}</button>`
@@ -464,7 +466,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
 <div class="mute">${lb}: ${Math.round(v[0])} → <b style="color:var(--ink)">${Math.round(v[v.length - 1])}</b> over ${v.length} session${v.length > 1 ? 's' : ''}</div></div>`
     }
     function saveRt() { const nm = (($('rn') || {}).value || '').trim(); if (!nm) { rmsg = 'Type a name first'; draw(); return } S.rt = S.rt || []; S.rt.push({ id: Date.now(), t: S.act.t, name: nm, items: S.act.items.map(i => ({ n: i.n, g: i.g, c: i.sets.length, ss: i.ss || 0 })) }); rmsg = 'Saved ✓ It will appear on the Log screen'; save(); draw() }
-    function runRt(id) { const r = (S.rt || []).find(x => x.id === id); if (!r) return; rmsg = ''; S.act = { t: r.t, st: Date.now(), items: r.items.map(i => { const p = prev(r.t, i.n); return { n: i.n, g: i.g, ss: i.ss || 0, sets: Array.from({ length: i.c }, () => ({ a: '', b: i.r === undefined ? '' : i.r, d: 0 })) } }) }; save(); view = 'log'; draw() }
+    function runRt(id) { const r = (S.rt || []).find(x => x.id === id); if (!r) return; rmsg = ''; S.act = { t: r.t, st: Date.now(), items: r.items.map(i => { const p = prev(r.t, i.n); return { n: i.n, g: i.g, ss: i.ss || 0, w: i.w || 0, sets: Array.from({ length: i.c }, () => ({ a: i.w || '', b: i.r === undefined ? '' : i.r, d: 0 })) } }) }; save(); view = 'log'; draw() }
     const rv = t => (S.rest && S.rest[t] != null) ? S.rest[t] : T[t].rest;
     let smsg = '';
     const pay = () => ({ hist: S.hist, custom: S.custom, rt: S.rt || [], unit: S.unit, rest: S.rest || {} });
@@ -480,7 +482,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
     let ed = null, emsg = '', rep = null;
     const esc = s => String(s).replace(/</g, '&lt;').replace(/"/g, '&quot;');
     function newRt() { ed = { id: null, t: 'weights', name: '', items: [] }; emsg = ''; view = 'edit'; draw() }
-    function editRt(id) { ed = JSON.parse(JSON.stringify(S.rt.find(x => x.id === id))); ed.items.forEach(i => { if (i.r === undefined) i.r = '' }); emsg = ''; view = 'edit'; draw() }
+    function editRt(id) { ed = JSON.parse(JSON.stringify(S.rt.find(x => x.id === id))); ed.items.forEach(i => { if (i.r === undefined) i.r = ''; if (i.w === undefined) i.w = '' }); emsg = ''; view = 'edit'; draw() }
     function setT(k) { if (ed.items.length && ed.t !== k) return; ed.t = k; draw() }
     function saveEd() { const nm = ed.name.trim(); if (!nm || !ed.items.length) { emsg = 'Add a name and at least one exercise first'; draw(); return } ed.name = nm; S.rt = S.rt || []; if (ed.id) { S.rt = S.rt.map(x => x.id === ed.id ? ed : x) } else { ed.id = Date.now(); S.rt.push(ed) } save(); emsg = ''; ed = null; view = 'rt'; draw() }
     function rtv() { const R = S.rt || []; return `<div class="row"><h1 class="sp">Routines</h1><button class="btn p" onclick="newRt()">+ New</button></div>${R.length ? R.map(r => `<div class="card"><div class="row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp"><b>${esc(r.name)}</b><div class="mute">${T[r.t].l} · ${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div></div><div class="mute" style="margin:6px 0">${r.items.map((i, k) => (k ? (i.ss && r.items[k - 1].ss === i.ss ? ' + ' : ' · ') : '') + esc(i.n) + ' ' + i.c + (i.r ? '×' + i.r : ' sets')).join('')}</div><div class="row">${S.act ? '<span class="mute sp">Finish or discard your current session to start this</span>' : `<button class="btn p sp" onclick="runRt(${r.id})">Start</button>`}<button class="btn" onclick="editRt(${r.id})">Edit</button><button class="btn" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div></div>`).join('') : '<div class="card mute">No routines yet. Tap + New to build one, for example Push Day or Barre Class.</div>'}` }
@@ -511,7 +513,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
 <input class="q" placeholder="Routine name, e.g. Push Day" value="${esc(ed.name)}" oninput="ed.name=this.value">
 <div class="row">${Object.keys(T).map(k => `<button class="btn ${k === t ? 'p' : ''}" style="flex:1;padding:8px 4px" onclick="setT('${k}')">${T[k].e} ${T[k].l}</button>`).join('')}</div>
 <div class="mute" style="margin:6px 0 10px">${ed.items.length ? 'Remove all exercises to change the session type' : 'Choose the session type first'}</div>
-${ed.items.map((it, i) => `<div class="card dc" style="${ssLab(ed.items, i) ? 'border-left:6px solid ' + ssCol(ed.items, i) + (ssMid(ed.items, i) ? ';margin-bottom:3px' : '') : ''}"><div class="ex">${ed.items.length > 1 ? `<div class="dh" onpointerdown="dstart(event,${i})" title="Drag to reorder">☰</div>` : ''}<div class="th" style="background:${col(t)}">${GE[it.g] || '⭐'}</div><div class="sp"><b>${esc(it.n)}</b>${ssLab(ed.items, i) ? `<div class="mute" style="color:${ssCol(ed.items, i)};font-weight:700">Superset ${ssLab(ed.items, i)}</div>` : ''}</div>${t === 'weights' && i > 0 ? `<button class="btn" onclick="ssT(ed.items,${i});draw()">${it.ss && it.ss === ed.items[i - 1].ss ? '🔗 Linked' : '🔗 Link'}</button>` : ''}<button class="btn" onclick="rep=${i};sheet='pick';draw()">🔄</button><button class="btn" onclick="ed.items.splice(${i},1);draw()">✕</button></div><div class="row"><span class="mute">Sets</span><button class="btn" onclick="ed.items[${i}].c=Math.max(1,ed.items[${i}].c-1);draw()">−</button><b>${it.c}</b><button class="btn" onclick="ed.items[${i}].c++;draw()">+</button><span class="sp"></span><span class="mute">Target ${fl(t, 1)}</span><input class="q" style="width:76px;margin:0;text-align:center" type="number" inputmode="decimal" value="${it.r}" oninput="ed.items[${i}].r=this.value===''?'':+this.value"></div></div>`).join('')}
+${ed.items.map((it, i) => `<div class="card dc" style="${ssLab(ed.items, i) ? 'border-left:6px solid ' + ssCol(ed.items, i) + (ssMid(ed.items, i) ? ';margin-bottom:3px' : '') : ''}"><div class="ex">${ed.items.length > 1 ? `<div class="dh" onpointerdown="dstart(event,${i})" title="Drag to reorder">☰</div>` : ''}<div class="th" style="background:${col(t)}">${GE[it.g] || '⭐'}</div><div class="sp"><b>${esc(it.n)}</b>${ssLab(ed.items, i) ? `<div class="mute" style="color:${ssCol(ed.items, i)};font-weight:700">Superset ${ssLab(ed.items, i)}</div>` : ''}</div>${t === 'weights' && i > 0 ? `<button class="btn" onclick="ssT(ed.items,${i});draw()">${it.ss && it.ss === ed.items[i - 1].ss ? '🔗 Linked' : '🔗 Link'}</button>` : ''}<button class="btn" onclick="rep=${i};sheet='pick';draw()">🔄</button><button class="btn" onclick="ed.items.splice(${i},1);draw()">✕</button></div><div class="row"><span class="mute">Sets</span><button class="btn" onclick="ed.items[${i}].c=Math.max(1,ed.items[${i}].c-1);draw()">−</button><b>${it.c}</b><button class="btn" onclick="ed.items[${i}].c++;draw()">+</button><span class="sp"></span><span class="mute">Target ${t === 'agility' ? 'sec' : fl(t, 1)}</span><input class="q" style="width:76px;margin:0;text-align:center" type="number" inputmode="decimal" value="${it.r}" oninput="ed.items[${i}].r=this.value===''?'':+this.value"></div></div>`).join('')}
 <button class="btn full" onclick="rep=null;sheet='pick';draw()">+ Add exercise</button><button class="btn p full" onclick="saveEd()">Save routine</button><button class="btn full" onclick="ed=null;view='rt';draw()">Cancel</button>`}
     const fmtS = v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
     const ssEnd = (L, i) => !!ssLab(L, i) && !(L[i + 1] && L[i + 1].ss === L[i].ss);
@@ -549,16 +551,47 @@ ${mine()}<div class="card"><b>Google Sheet backup</b><div class="mute">Works on 
 <input class="q" style="margin-top:8px" placeholder="Web app URL (ends in /exec)" value="${((S.sync && S.sync.url) || '').replace(/"/g, '&quot;')}" oninput="setSync('url',this.value)">
 <input class="q" type="password" placeholder="Secret token" value="${((S.sync && S.sync.token) || '').replace(/"/g, '&quot;')}" oninput="setSync('token',this.value)">
 <div class="row"><button class="btn p sp" onclick="push()">Back up now</button><button class="btn sp" onclick="arm('rs',pull)">${armed === 'rs' ? 'Tap again to replace' : 'Restore'}</button></div>${smsg ? `<div class="mute" style="margin-top:6px">${smsg}</div>` : ''}</div>
-<div class="card"><b>Rest timer</b>${['weights', 'agility'].map(t => `<div class="row" style="margin-top:8px"><span class="sp">${T[t].e} ${T[t].l}</span>${(t === 'weights' ? [60, 90, 120, 180] : [30, 45, 60, 90]).map(v => `<button class="btn ${rv(t) === v ? 'p' : ''}" style="padding:8px 10px" onclick="S.rest=S.rest||{};S.rest['${t}']=${v};save();draw()">${v % 60 === 0 ? v / 60 + 'm' : v + 's'}</button>`).join('')}</div>`).join('')}</div>
+<div class="card"><b>Rest timer</b>${['weights', 'agility'].map(t => `<div class="row" style="margin-top:8px"><span class="sp">${T[t].e} ${T[t].l}</span>${(t === 'weights' ? [60, 90, 120, 180] : [10, 20, 30, 45, 60]).map(v => `<button class="btn ${rv(t) === v ? 'p' : ''}" style="padding:8px 10px" onclick="S.rest=S.rest||{};S.rest['${t}']=${v};save();draw()">${v % 60 === 0 ? v / 60 + 'm' : v + 's'}</button>`).join('')}</div>`).join('')}</div>
 <div class="card"><div class="row"><b class="sp">Weight unit</b><button class="btn ${S.unit === 'kg' ? 'p' : ''}" onclick="S.unit='kg';save();draw()">kg</button><button class="btn ${S.unit === 'lb' ? 'p' : ''}" onclick="S.unit='lb';save();draw()">lb</button></div><div class="mute">Changes the label only; saved numbers aren't converted.</div>
 <button class="btn full" onclick="sheet={csv:1};draw()">Export CSV</button></div>`}
     function csv() { const r = ['date,type,minutes,exercise,set,a,b']; S.hist.forEach(h => h.items.forEach(i => i.sets.forEach((s, j) => r.push([h.date.slice(0, 10), h.t, h.dur, '"' + i.n.replace(/"/g, '""') + '"', j + 1, s.a, s.b].join(','))))); return r.join('\n') }
     function csvSheet() { return `<div class="sheet" onclick="if(event.target===this){sheet=null;draw()}"><div><div class="row"><b class="sp">Export CSV</b><button class="btn" onclick="sheet=null;draw()">Close</button></div><p class="mute">Copy this and paste it into Google Sheets, Numbers or Notes as a backup.</p><textarea id="ct" readonly>${csv().replace(/</g, '&lt;')}</textarea><button class="btn p full" onclick="cp()" id="cb">Copy all</button></div></div>` }
     function cp() { const t = $('ct'); t.select(); let ok = false; try { ok = document.execCommand('copy') } catch (e) { } $('cb').textContent = ok ? 'Copied' : 'Select the text and copy it manually' }
+    let ph = '', wEnd = 0, wi = 0, wj = 0, wDur = 0, chain = false, lastTick = 0, ac = null, wl = null;
+    const ag = () => S.act && S.act.t === 'agility';
+    function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .25; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) { } }
+    const vib = p => { try { navigator.vibrate && navigator.vibrate(p) } catch (e) { } };
+    async function lock() { try { if (!wl) wl = await navigator.wakeLock.request('screen') } catch (e) { } }
+    function rel() { try { wl && wl.release() } catch (e) { } wl = null }
+    const wOf = (it, j) => { const s = it.sets[j]; return s && +s.a > 0 ? +s.a : (s && +s.b > 0 ? +s.b : (+it.w > 0 ? +it.w : 30)) };
+    function nextSet(ex) { const L = S.act.items; for (let i = 0; i < L.length; i++)for (let j = 0; j < L[i].sets.length; j++)if (!L[i].sets[j].d && !(ex && ex[0] === i && ex[1] === j)) return [i, j]; return null }
+    function begin(i, j) { const it = S.act.items[i]; wDur = wOf(it, j); wi = i; wj = j; ph = 'w'; wEnd = Date.now() + wDur * 1000; rEnd = 0; lastTick = 0; chain = true; beep(880, .2); vib(150); lock(); tick() }
+    function startW(i) { const it = S.act.items[i]; let j = it.sets.findIndex(s => !s.d); if (j < 0) { const l = it.sets[it.sets.length - 1]; it.sets.push({ a: l ? l.a : '', b: l ? l.b : '', d: 0 }); j = it.sets.length - 1; save(); draw() } begin(i, j) }
+    function startNext() { const n = nextSet(); if (!n) { chain = false; rel(); return } begin(n[0], n[1]) }
+    function wdone() {
+      ph = ''; lastTick = 0; beep(990, .5); vib([200, 100, 200]); const A = S.act; if (!A || !A.items[wi] || !A.items[wi].sets[wj]) { chain = false; rel(); return }
+      const s = A.items[wi].sets[wj], more = nextSet([wi, wj]); if (s.a === '') s.a = wDur; if (!s.d) chk(wi, wj); else draw();
+      if (!more) { chain = false; rEnd = 0; rel() } else if (!rEnd) startNext()
+    }
+    function tskip() { if (ph === 'w') wEnd = Date.now(); else { rEnd = 0; if (chain) startNext() } tick() }
+    function tstop() { ph = ''; chain = false; rEnd = 0; rel(); tick() }
+    function tick() {
+      const tm = $('timer'), now = Date.now(); if ((ph || chain) && !ag()) { ph = ''; chain = false; rel() }
+      let l = 0, w = ph === 'w';
+      if (w) { l = wEnd - now; if (l <= 0) { wdone(); return tick() } }
+      else if (rEnd) { l = rEnd - now; if (l <= 0) { rEnd = 0; if (ag()) { beep(990, .4); vib(300) } if (chain) { startNext(); return } } }
+      if (l > 0) {
+        const sec = Math.ceil(l / 1000); if (ag() && sec <= 3 && sec !== lastTick) { lastTick = sec; beep(660, .1) }
+        tm.style.display = 'flex'; tm.style.background = w ? 'var(--a)' : ''; tm.style.color = w ? '#fff' : ''; $('tt').textContent = fmtS(sec);
+        let lab = 'Rest'; if (w) lab = 'Work · ' + S.act.items[wi].n + ' · set ' + (wj + 1); else if (chain) { const n = nextSet(); if (n) lab = 'Rest · next: ' + S.act.items[n[0]].n }
+        $('tl').textContent = lab; $('t15a').style.display = $('t15b').style.display = w ? 'none' : ''; $('tstop').style.display = chain ? '' : 'none'
+      }
+      else { tm.style.display = 'none'; rEnd = 0 }
+    }
     setInterval(() => {
-      const l = rEnd - Date.now(), tm = $('timer'); if (l > 0) { tm.style.display = 'flex'; $('tt').textContent = Math.floor(l / 60000) + ':' + String(Math.ceil(l / 1000) % 60).padStart(2, '0') } else { tm.style.display = 'none'; rEnd = 0 }
+      tick();
       const el = $('el'); if (el && S.act) { const q = Math.floor((Date.now() - S.act.st) / 1000); el.textContent = Math.floor(q / 60) + ':' + String(q % 60).padStart(2, '0') }
-    }, 500);
+    }, 250);
     draw();
   </script>
 </body>
