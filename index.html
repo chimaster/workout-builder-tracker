@@ -384,7 +384,7 @@
   <nav class="tabs" id="tabs"></nav>
   <div id="modal"></div>
   <script>
-    const T = { weights: { l: 'Weights', e: '🏋️', col: '--w', f: ['kg', 'reps'], rest: 120, sub: 'Sets × reps' }, agility: { l: 'Agility', e: '⚡', col: '--a', f: ['sec', 'target sec'], rest: 45, sub: 'Drills & rounds' }, ballet: { l: 'Ballet', e: '🩰', col: '--b', f: ['min', 'effort 1-10'], rest: 0, sub: 'Class segments' }, cardio: { l: 'Cardio', e: '🏃', col: '--c', f: ['min', 'km'], rest: 0, sub: 'Time & distance' } };
+    const T = { weights: { l: 'Weights', e: '🏋️', col: '--w', f: ['kg', 'reps'], rest: 120, sub: 'Sets × reps' }, agility: { l: 'Agility', e: '⚡', col: '--a', f: ['sec', 'target sec'], rest: 45, sub: 'Drills & rounds' }, ballet: { l: 'Ballet', e: '🩰', col: '--b', f: ['min', 'effort 1-10'], rest: 0, sub: 'Class segments', hide: 1 }, cardio: { l: 'Cardio', e: '🏃', col: '--c', f: ['min', 'km'], rest: 0, sub: 'Time & distance', hide: 1 } };
     const GE = { Chest: '🛡️', Back: '🧗', Legs: '🦵', Shoulders: '🤷', Arms: '💪', Core: '🎯', Ladder: '🪜', Cones: '🔺', Jumps: '🦘', Barre: '🩰', Centre: '🌀', Pointe: '✨', Run: '🏃', Machine: '🚴', Other: '⭐', Custom: '⭐', Speed: '💨' };
     const LIB = {
       weights: { Chest: 'Bench Press,Incline Dumbbell Press,Chest Fly,Push-up,Cable Crossover', Back: 'Deadlift,Pull-up,Barbell Row,Lat Pulldown,Seated Cable Row', Legs: 'Squat,Leg Press,Romanian Deadlift,Lunge,Calf Raise,Hip Thrust', Shoulders: 'Overhead Press,Lateral Raise,Face Pull,Rear Delt Fly', Arms: 'Bicep Curl,Hammer Curl,Tricep Pushdown,Skull Crusher,Dip', Core: 'Plank,Hanging Leg Raise,Cable Crunch,Russian Twist' },
@@ -397,6 +397,7 @@
     const save = () => { try { localStorage.setItem('sl1', JSON.stringify(S)) } catch (e) { } };
     let view = 'log', sheet = null, armed = null, rEnd = 0, rmsg = '';
     const $ = id => document.getElementById(id);
+    const TK = () => Object.keys(T).filter(k => !T[k].hide);
     const col = t => `var(${T[t].col})`;
     const fl = (t, i) => t === 'weights' && i === 0 ? S.unit : T[t].f[i];
     function lib(t) { const o = []; for (const g in LIB[t]) LIB[t][g].split(',').forEach(n => o.push({ n, g })); S.custom.filter(c => c.t === t).forEach(c => o.push({ n: c.n, g: 'Custom' })); return o }
@@ -441,7 +442,7 @@
       const q = $('q'); if (q) { q.focus(); const p = p0 === null ? q.value.length : p0; q.setSelectionRange(p, p) }
     }
     function home() {
-      const last = S.hist[0]; return `<h1>Start a session</h1><div class="grid">${Object.keys(T).map(t => `<button class="big" style="background:${col(t)}" onclick="start('${t}')"><span>${T[t].e}</span>${T[t].l}<br><small>${T[t].sub}</small></button>`).join('')}</div>
+      const last = S.hist[0]; return `<h1>Start a session</h1><div class="grid">${TK().map(t => `<button class="big" style="background:${col(t)}" onclick="start('${t}')"><span>${T[t].e}</span>${T[t].l}<br><small>${T[t].sub}</small></button>`).join('')}</div>
 ${(S.rt || []).length ? `<h2>Routines</h2>` + S.rt.map(r => `<div class="card row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp"><b>${r.name.replace(/</g, '&lt;')}</b><div class="mute">${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div><button class="btn p" onclick="runRt(${r.id})">Start</button><button class="btn" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div>`).join('') : ''}<h2>Last session</h2>${last ? `<div class="card"><b>${T[last.t].e} ${T[last.t].l}</b> <span class="mute">${fmt(last.date)} · ${last.dur} min</span><div class="mute">${summ(last)}</div></div>` : '<div class="card mute">Nothing logged yet. Pick a session type above to begin.</div>'}`
     }
     function sess() {
@@ -511,7 +512,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
     function edv() {
       const t = ed.t; return `<h1>${ed.id ? 'Edit' : 'New'} routine</h1>${emsg ? `<div style="color:#d33;margin-bottom:8px">${emsg}</div>` : ''}
 <input class="q" placeholder="Routine name, e.g. Push Day" value="${esc(ed.name)}" oninput="ed.name=this.value">
-<div class="row">${Object.keys(T).map(k => `<button class="btn ${k === t ? 'p' : ''}" style="flex:1;padding:8px 4px" onclick="setT('${k}')">${T[k].e} ${T[k].l}</button>`).join('')}</div>
+<div class="row">${TK().map(k => `<button class="btn ${k === t ? 'p' : ''}" style="flex:1;padding:8px 4px" onclick="setT('${k}')">${T[k].e} ${T[k].l}</button>`).join('')}</div>
 <div class="mute" style="margin:6px 0 10px">${ed.items.length ? 'Remove all exercises to change the session type' : 'Choose the session type first'}</div>
 ${ed.items.map((it, i) => `<div class="card dc" style="${ssLab(ed.items, i) ? 'border-left:6px solid ' + ssCol(ed.items, i) + (ssMid(ed.items, i) ? ';margin-bottom:3px' : '') : ''}"><div class="ex">${ed.items.length > 1 ? `<div class="dh" onpointerdown="dstart(event,${i})" title="Drag to reorder">☰</div>` : ''}<div class="th" style="background:${col(t)}">${GE[it.g] || '⭐'}</div><div class="sp"><b>${esc(it.n)}</b>${ssLab(ed.items, i) ? `<div class="mute" style="color:${ssCol(ed.items, i)};font-weight:700">Superset ${ssLab(ed.items, i)}</div>` : ''}</div>${t === 'weights' && i > 0 ? `<button class="btn" onclick="ssT(ed.items,${i});draw()">${it.ss && it.ss === ed.items[i - 1].ss ? '🔗 Linked' : '🔗 Link'}</button>` : ''}<button class="btn" onclick="rep=${i};sheet='pick';draw()">🔄</button><button class="btn" onclick="ed.items.splice(${i},1);draw()">✕</button></div><div class="row"><span class="mute">Sets</span><button class="btn" onclick="ed.items[${i}].c=Math.max(1,ed.items[${i}].c-1);draw()">−</button><b>${it.c}</b><button class="btn" onclick="ed.items[${i}].c++;draw()">+</button><span class="sp"></span><span class="mute">Target ${t === 'agility' ? 'sec' : fl(t, 1)}</span><input class="q" style="width:76px;margin:0;text-align:center" type="number" inputmode="decimal" value="${it.r}" oninput="ed.items[${i}].r=this.value===''?'':+this.value"></div></div>`).join('')}
 <button class="btn full" onclick="rep=null;sheet='pick';draw()">+ Add exercise</button><button class="btn p full" onclick="saveEd()">Save routine</button><button class="btn full" onclick="ed=null;view='rt';draw()">Cancel</button>`}
@@ -545,7 +546,7 @@ ${L.map(x => `<button class="item" onclick="add(this.dataset.n,this.dataset.g)" 
       const pr = {}; S.hist.filter(h => h.t === 'weights').forEach(h => h.items.forEach(i => i.sets.forEach(s => { const v = e1(s); if (v && (!pr[i.n] || v > pr[i.n].v)) pr[i.n] = { v, a: s.a, b: s.b } })));
       const prs = Object.entries(pr).sort((x, y) => y[1].v - x[1].v).slice(0, 8);
       return `<h1>Stats</h1><div class="card"><b>Sessions per week</b><div class="bars" style="margin-top:10px">${wk.map(w => `<div style="height:${w.n / mx * 100}%" title="${w.n}"></div>`).join('')}</div><div class="bl">${wk.map(w => `<span>${w.n}</span>`).join('')}</div><div class="mute" style="margin-top:6px">Last 8 weeks, ending this week</div></div>
-${prog()}<div class="card"><b>All time</b><div class="grid" style="margin-top:8px">${Object.keys(T).map(t => `<div><span class="th" style="background:${col(t)};display:inline-grid;width:28px;height:28px;font-size:15px">${T[t].e}</span> ${T[t].l}: <b>${cnt[t]}</b></div>`).join('')}</div></div>
+${prog()}<div class="card"><b>All time</b><div class="grid" style="margin-top:8px">${TK().map(t => `<div><span class="th" style="background:${col(t)};display:inline-grid;width:28px;height:28px;font-size:15px">${T[t].e}</span> ${T[t].l}: <b>${cnt[t]}</b></div>`).join('')}</div></div>
 <div class="card"><b>Weights personal bests</b><div class="mute">Ranked by estimated 1-rep max</div>${prs.length ? prs.map(([n, p]) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="sp">${n}</span><span class="mute">${p.a}${S.unit} × ${p.b}</span><b>${Math.round(p.v)}</b></div>`).join('') : '<div class="mute" style="margin-top:6px">Log a weights session to see records.</div>'}</div>
 ${mine()}<div class="card"><b>Google Sheet backup</b><div class="mute">Works on the GitHub copy of the app, not the Claude page. Backs up automatically after each finished session.</div>
 <input class="q" style="margin-top:8px" placeholder="Web app URL (ends in /exec)" value="${((S.sync && S.sync.url) || '').replace(/"/g, '&quot;')}" oninput="setSync('url',this.value)">
