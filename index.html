@@ -281,15 +281,16 @@
       background: var(--ink);
       color: var(--bg);
       border-radius: 12px;
-      padding: 10px 14px;
+      padding: 14px 16px;
       display: none;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
       z-index: 6
     }
 
     .timer b {
-      font-size: 28px;
+      font-size: 42px;
       font-variant-numeric: tabular-nums;
       line-height: 1
     }
@@ -493,7 +494,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
     function editRt(id) { ed = JSON.parse(JSON.stringify(S.rt.find(x => x.id === id))); ed.items.forEach(i => { if (i.r === undefined) i.r = ''; if (i.w === undefined) i.w = '' }); emsg = ''; view = 'edit'; draw() }
     function setT(k) { if (ed.items.length && ed.t !== k) return; ed.t = k; draw() }
     function saveEd() { const nm = ed.name.trim(); if (!nm || !ed.items.length) { emsg = 'Add a name and at least one exercise first'; draw(); return } ed.name = nm; S.rt = S.rt || []; if (ed.id) { S.rt = S.rt.map(x => x.id === ed.id ? ed : x) } else { ed.id = Date.now(); S.rt.push(ed) } save(); emsg = ''; ed = null; view = 'rt'; draw() }
-    function rtv() { const R = S.rt || []; return `<div class="row"><h1 class="sp">Routines</h1><button class="btn p" onclick="newRt()">+ New</button></div>${R.length ? R.map(r => `<div class="card"><div class="row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp"><b>${esc(r.name)}</b><div class="mute">${T[r.t].l} · ${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div></div><div class="mute" style="margin:6px 0">${r.items.map((i, k) => (k ? (i.ss && r.items[k - 1].ss === i.ss ? ' + ' : ' · ') : '') + esc(i.n) + ' ' + i.c + (i.r ? '×' + i.r : ' sets')).join('')}</div><div class="row">${S.act ? '<span class="mute sp">Finish or discard your current session to start this</span>' : `<button class="btn p sp" onclick="runRt(${r.id})">Start</button>`}<button class="btn" onclick="editRt(${r.id})">Edit</button><button class="btn" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div></div>`).join('') : '<div class="card mute">No routines yet. Tap + New to build one, for example Push Day or Barre Class.</div>'}` }
+    function rtv() { const R = S.rt || []; return `<div class="row"><h1 class="sp">Routines</h1><button class="btn p" onclick="newRt()">+ New</button></div>${R.length ? R.map(r => `<div class="card"><div class="row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp"><b>${esc(r.name)}</b><div class="mute">${T[r.t].l} · ${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div></div><div class="row" style="margin-top:8px">${S.act ? '<span class="mute sp">Finish or discard your current session to start this</span>' : `<button class="btn p sp" onclick="runRt(${r.id})">Start</button>`}<button class="btn" onclick="editRt(${r.id})">Edit</button><button class="btn" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div></div>`).join('') : '<div class="card mute">No routines yet. Tap + New to build one, for example Push Day or Barre Class.</div>'}` }
     function blocks(L) { const B = []; for (let i = 0; i < L.length;) { let j = i; if (L[i].ss) while (L[j + 1] && L[j + 1].ss === L[i].ss) j++; B.push([i, j]); i = j + 1 } return B }
     function dstart(e, i) {
       e.preventDefault(); const h = e.currentTarget, cards = [...document.querySelectorAll('.dc')], B = blocks(ed.items), bi = B.findIndex(b => i >= b[0] && i <= b[1]), blk = B[bi], sy = () => window.scrollY;
