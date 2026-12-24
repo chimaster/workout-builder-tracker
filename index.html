@@ -442,7 +442,7 @@
     }
     function draw() {
       const q0 = $('q'), p0 = q0 ? q0.selectionStart : null;
-      $('tabs').innerHTML = [['log', 'Log'], ['rt', 'Routines'], ['hist', 'History'], ['stats', 'Stats']].map(([k, l]) => `<button class="${view === k || (k === 'rt' && view === 'edit') ? 'on' : ''}" onclick="view='${k}';draw()">${l}</button>`).join('');
+      $('tabs').innerHTML = [['log', 'Start a Session'], ['rt', 'Routines'], ['hist', 'History'], ['stats', 'Stats']].map(([k, l]) => `<button class="${view === k || (k === 'rt' && view === 'edit') ? 'on' : ''}" onclick="view='${k}';draw()">${l}</button>`).join('');
       const a = $('app');
       if (view === 'log') a.innerHTML = S.act ? sess() : home();
       else if (view === 'rt') a.innerHTML = rtv(); else if (view === 'edit') a.innerHTML = edv(); else if (view === 'hist') a.innerHTML = hist(); else a.innerHTML = stats();
