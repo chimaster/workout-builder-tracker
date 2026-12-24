@@ -413,7 +413,7 @@
     const e1 = s => s.b > 0 && s.a > 0 ? s.a * (1 + s.b / 30) : 0;
     const fmt = d => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     function start(t) { rmsg = ''; S.act = { t, st: Date.now(), items: [] }; save(); view = 'log'; sheet = 'pick'; draw() }
-    function add(n, g) { if (view === 'edit') { if (rep !== null) { Object.assign(ed.items[rep], { n, g }); rep = null } else ed.items.push({ n, g, c: 3, r: '' }); sheet = null; draw(); return } S.act.items.push({ n, g, sets: [{ a: '', b: '', d: 0 }] }); sheet = null; save(); draw() }
+    function add(n, g) { if (view === 'edit') { const c = isMin(n) ? 1 : 3; if (rep !== null) { Object.assign(ed.items[rep], isMin(n) ? { n, g, c: 1 } : { n, g }); rep = null } else ed.items.push({ n, g, c, r: '' }); sheet = null; draw(); return } S.act.items.push({ n, g, sets: [{ a: '', b: '', d: 0 }] }); sheet = null; save(); draw() }
     function addSet(i) { const it = S.act.items[i], l = it.sets[it.sets.length - 1]; it.sets.push({ a: l.a, b: l.b, d: 0 }); save(); draw() }
     function inp(i, j, k, v) { S.act.items[i].sets[j][k] = v === '' ? '' : +v; save() }
     function chk(i, j) { const s = S.act.items[i].sets[j]; if (!s.d) { const pp = prev(S.act.t, S.act.items[i].n), q = pp[j] || pp[pp.length - 1]; if (q) { if (s.a === '') s.a = q.a; if (s.b === '') s.b = q.b } } s.d = s.d ? 0 : 1; const it = S.act.items[i], nx = S.act.items[i + 1], mid = it.ss && nx && nx.ss === it.ss, rs = rv(S.act.t); if (s.d && rs && !mid) rEnd = Date.now() + rs * 1000; save(); draw() }
