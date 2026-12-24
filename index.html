@@ -277,7 +277,7 @@
       position: fixed;
       left: 12px;
       right: 12px;
-      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
       background: var(--ink);
       color: var(--bg);
       border-radius: 12px;
@@ -389,7 +389,6 @@
       class="btn" id="t15a" onclick="rt(-15)">−15</button><button class="btn" id="t15b"
       onclick="rt(15)">+15</button><button class="btn" onclick="tskip()">Skip</button><button class="btn" id="tstop"
       style="display:none" onclick="tstop()">Stop</button></div>
-  <nav class="tabs" id="tabs"></nav>
   <div id="modal"></div>
   <script>
     const T = { weights: { l: 'Weights', e: '🏋️', col: '--w', f: ['kg', 'reps'], rest: 120, sub: 'Sets × reps' }, agility: { l: 'Agility', e: '⚡', col: '--a', f: ['sec', 'target sec'], rest: 45, sub: 'Drills & rounds' }, ballet: { l: 'Ballet', e: '🩰', col: '--b', f: ['min', 'effort 1-10'], rest: 0, sub: 'Class segments', hide: 1 }, cardio: { l: 'Cardio', e: '🏃', col: '--c', f: ['min', 'km'], rest: 0, sub: 'Time & distance', hide: 1 } };
@@ -442,16 +441,15 @@
     }
     function draw() {
       const q0 = $('q'), p0 = q0 ? q0.selectionStart : null;
-      $('tabs').innerHTML = [['rt', 'Routines'], ['hist', 'History'], ['stats', 'Stats']].map(([k, l]) => `<button class="${view === k || (k === 'rt' && view === 'edit') ? 'on' : ''}" onclick="view='${k}';draw()">${l}</button>`).join('');
       const a = $('app');
-      if (view === 'log') a.innerHTML = S.act ? sess() : home();
-      else if (view === 'rt') a.innerHTML = rtv(); else if (view === 'edit') a.innerHTML = edv(); else if (view === 'hist') a.innerHTML = hist(); else a.innerHTML = stats();
+      if (view === 'log' && S.act) a.innerHTML = sess();
+      else if (view === 'edit') a.innerHTML = edv();
+      else if (view === 'hist') a.innerHTML = hist();
+      else if (view === 'stats') a.innerHTML = stats();
+      else if (view === 'cfg') a.innerHTML = cfg();
+      else a.innerHTML = rtv();
       $('modal').innerHTML = cf ? cfm() : sheet === 'pick' && (view === 'edit' && ed || S.act) ? picker() : sheet && sheet.csv ? csvSheet() : '';
       const q = $('q'); if (q) { q.focus(); const p = p0 === null ? q.value.length : p0; q.setSelectionRange(p, p) }
-    }
-    function home() {
-      const last = S.hist[0]; return `<h1>Start a session</h1><div class="grid">${TK().map(t => `<button class="big" style="background:${col(t)}" onclick="start('${t}')"><span>${T[t].e}</span>${T[t].l}<br><small>${T[t].sub}</small></button>`).join('')}</div>
-${(S.rt || []).length ? `<h2>Routines</h2>` + S.rt.map(r => `<div class="card row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp"><b>${r.name.replace(/</g, '&lt;')}</b></div><button class="btn p" onclick="runRt(${r.id})">Start</button><button class="btn" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div>`).join('') : ''}<h2>Last session</h2>${last ? `<div class="card"><b>${T[last.t].e} ${T[last.t].l}</b> <span class="mute">${fmt(last.date)} · ${last.dur} min</span><div class="mute">${summ(last)}</div></div>` : '<div class="card mute">Nothing logged yet. Pick a session type above to begin.</div>'}`
     }
     const isMin = n => n === 'Warm-up' || n === 'Cool-down';
     function sess() {
@@ -495,7 +493,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
     function editRt(id) { ed = JSON.parse(JSON.stringify(S.rt.find(x => x.id === id))); ed.items.forEach(i => { if (i.r === undefined) i.r = ''; if (i.w === undefined) i.w = '' }); emsg = ''; view = 'edit'; draw() }
     function setT(k) { if (ed.items.length && ed.t !== k) return; ed.t = k; draw() }
     function saveEd() { const nm = ed.name.trim(); if (!nm || !ed.items.length) { emsg = 'Add a name and at least one exercise first'; draw(); return } ed.name = nm; S.rt = S.rt || []; if (ed.id) { S.rt = S.rt.map(x => x.id === ed.id ? ed : x) } else { ed.id = Date.now(); S.rt.push(ed) } save(); emsg = ''; ed = null; view = 'rt'; draw() }
-    function rtv() { const R = S.rt || []; return `<div class="row"><h1 class="sp">Routines</h1><button class="btn p" onclick="newRt()">+ New</button></div>${R.length ? R.map(r => `<div class="card"><div class="row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp"><b>${esc(r.name)}</b><div class="mute">${T[r.t].l} · ${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div></div><div class="row" style="margin-top:8px">${S.act ? '<span class="mute sp">Finish or discard your current session to start this</span>' : `<button class="btn p sp" onclick="runRt(${r.id})">Start</button>`}<button class="btn" onclick="editRt(${r.id})">Edit</button><button class="btn" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div></div>`).join('') : '<div class="card mute">No routines yet. Tap + New to build one, for example Push Day or Barre Class.</div>'}` }
+    function rtv() { const R = S.rt || []; return `<div class="row"><h1 class="sp">Routines</h1><button class="btn p" onclick="newRt()">+ New</button></div><div class="row" style="margin-bottom:10px"><button class="btn sp" onclick="view='hist';draw()">History</button><button class="btn sp" onclick="view='stats';draw()">Stats</button><button class="btn sp" onclick="view='cfg';draw()">Configuration</button></div>${R.length ? R.map(r => `<div class="card"><div class="row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp"><b>${esc(r.name)}</b><div class="mute">${T[r.t].l} · ${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div></div><div class="row" style="margin-top:8px">${S.act ? '<span class="mute sp">Finish or discard your current session to start this</span>' : `<button class="btn p sp" onclick="runRt(${r.id})">Start</button>`}<button class="btn" onclick="editRt(${r.id})">Edit</button><button class="btn" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div></div>`).join('') : '<div class="card mute">No routines yet. Tap + New to build one, for example Push Day or Barre Class.</div>'}` }
     function blocks(L) { const B = []; for (let i = 0; i < L.length;) { let j = i; if (L[i].ss) while (L[j + 1] && L[j + 1].ss === L[i].ss) j++; B.push([i, j]); i = j + 1 } return B }
     function dstart(e, i) {
       e.preventDefault(); const h = e.currentTarget, cards = [...document.querySelectorAll('.dc')], B = blocks(ed.items), bi = B.findIndex(b => i >= b[0] && i <= b[1]), blk = B[bi], sy = () => window.scrollY;
@@ -545,7 +543,7 @@ ${L.map(x => `<button class="item" onclick="add(this.dataset.n,this.dataset.g)" 
     }
     function newEx(n) { if (!n) return; S.custom.push({ t: view === 'edit' ? ed.t : S.act.t, n }); add(n, 'Custom') }
     function hist() {
-      return `<h1>History</h1>${S.hist.length ? S.hist.map((h, i) => `<div class="card"><div class="row"><div class="th" style="background:${col(h.t)}">${T[h.t].e}</div><div class="sp"><b>${T[h.t].l}</b> <span class="mute">${h.dur} min</span><div class="mute">${fmt(h.date)}</div></div><button class="btn" onclick="arm('h${i}',()=>{S.hist.splice(${i},1);save();draw()})">${armed === 'h' + i ? 'Sure?' : '🗑'}</button></div>
+      return `<div class="row"><h1 class="sp">History</h1><button class="btn" onclick="view='rt';draw()">← Back</button></div>${S.hist.length ? S.hist.map((h, i) => `<div class="card"><div class="row"><div class="th" style="background:${col(h.t)}">${T[h.t].e}</div><div class="sp"><b>${T[h.t].l}</b> <span class="mute">${h.dur} min</span><div class="mute">${fmt(h.date)}</div></div><button class="btn" onclick="arm('h${i}',()=>{S.hist.splice(${i},1);save();draw()})">${armed === 'h' + i ? 'Sure?' : '🗑'}</button></div>
 <div class="mute" style="margin:6px 0">${summ(h)}</div>${h.items.map(it => `<div style="font-size:14px"><b>${it.n}</b> <span class="mute">${it.sets.map(s => s.a + '×' + s.b).join('  ')}</span></div>`).join('')}</div>`).join('') : '<div class="card mute">Finished sessions show up here.</div>'}`
     }
     function stats() {
@@ -554,9 +552,12 @@ ${L.map(x => `<button class="item" onclick="add(this.dataset.n,this.dataset.g)" 
       const mx = Math.max(1, ...wk.map(w => w.n)); const cnt = {}; Object.keys(T).forEach(t => cnt[t] = S.hist.filter(h => h.t === t).length);
       const pr = {}; S.hist.filter(h => h.t === 'weights').forEach(h => h.items.forEach(i => i.sets.forEach(s => { const v = e1(s); if (v && (!pr[i.n] || v > pr[i.n].v)) pr[i.n] = { v, a: s.a, b: s.b } })));
       const prs = Object.entries(pr).sort((x, y) => y[1].v - x[1].v).slice(0, 8);
-      return `<h1>Stats</h1><div class="card"><b>Sessions per week</b><div class="bars" style="margin-top:10px">${wk.map(w => `<div style="height:${w.n / mx * 100}%" title="${w.n}"></div>`).join('')}</div><div class="bl">${wk.map(w => `<span>${w.n}</span>`).join('')}</div><div class="mute" style="margin-top:6px">Last 8 weeks, ending this week</div></div>
+      return `<div class="row"><h1 class="sp">Stats</h1><button class="btn" onclick="view='rt';draw()">← Back</button></div><div class="card"><b>Sessions per week</b><div class="bars" style="margin-top:10px">${wk.map(w => `<div style="height:${w.n / mx * 100}%" title="${w.n}"></div>`).join('')}</div><div class="bl">${wk.map(w => `<span>${w.n}</span>`).join('')}</div><div class="mute" style="margin-top:6px">Last 8 weeks, ending this week</div></div>
 ${prog()}<div class="card"><b>All time</b><div class="grid" style="margin-top:8px">${TK().map(t => `<div><span class="th" style="background:${col(t)};display:inline-grid;width:28px;height:28px;font-size:15px">${T[t].e}</span> ${T[t].l}: <b>${cnt[t]}</b></div>`).join('')}</div></div>
-<div class="card"><b>Weights personal bests</b><div class="mute">Ranked by estimated 1-rep max</div>${prs.length ? prs.map(([n, p]) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="sp">${n}</span><span class="mute">${p.a}${S.unit} × ${p.b}</span><b>${Math.round(p.v)}</b></div>`).join('') : '<div class="mute" style="margin-top:6px">Log a weights session to see records.</div>'}</div>
+<div class="card"><b>Weights personal bests</b><div class="mute">Ranked by estimated 1-rep max</div>${prs.length ? prs.map(([n, p]) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="sp">${n}</span><span class="mute">${p.a}${S.unit} × ${p.b}</span><b>${Math.round(p.v)}</b></div>`).join('') : '<div class="mute" style="margin-top:6px">Log a weights session to see records.</div>'}</div>`
+    }
+    function cfg() {
+      return `<div class="row"><h1 class="sp">Configuration</h1><button class="btn" onclick="view='rt';draw()">← Back</button></div>
 <div class="card"><b>Google Sheet backup</b><div class="mute">Works on the GitHub copy of the app, not the Claude page. Backs up automatically after each finished session.</div>
 <input class="q" style="margin-top:8px" placeholder="Web app URL (ends in /exec)" value="${((S.sync && S.sync.url) || '').replace(/"/g, '&quot;')}" oninput="setSync('url',this.value)">
 <input class="q" type="password" placeholder="Secret token" value="${((S.sync && S.sync.token) || '').replace(/"/g, '&quot;')}" oninput="setSync('token',this.value)">
