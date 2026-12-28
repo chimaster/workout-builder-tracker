@@ -411,10 +411,11 @@
     function prev(t, n) { for (const h of S.hist) { const it = h.items.find(x => x.n === n && h.t === t); if (it) return it.sets.filter(s => s.d) } return [] }
     const e1 = s => s.b > 0 && s.a > 0 ? s.a * (1 + s.b / 30) : 0;
     const fmt = d => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    function start(t) { rmsg = ''; S.act = { t, st: Date.now(), items: [] }; save(); view = 'log'; sheet = 'pick'; draw() }
+    function start(t) { rmsg = ''; S.act = { t, st: Date.now(), items: [] }; save(); view = 'log'; sheet = 'pick'; lock(); draw() }
     function add(n, g) { if (view === 'edit') { const c = isMin(n) ? 1 : 3; if (rep !== null) { Object.assign(ed.items[rep], isMin(n) ? { n, g, c: 1 } : { n, g }); rep = null } else ed.items.push({ n, g, c, r: '' }); sheet = null; draw(); return } S.act.items.push({ n, g, sets: [{ a: '', b: '', d: 0 }] }); sheet = null; save(); draw() }
     function addSet(i) { const it = S.act.items[i], l = it.sets[it.sets.length - 1]; it.sets.push({ a: l.a, b: l.b, d: 0 }); save(); draw() }
     function inp(i, j, k, v) { S.act.items[i].sets[j][k] = v === '' ? '' : +v; save() }
+    function doneInp(i, j) { const it = S.act.items[i], s = it.sets[j]; if (!s.d && s.a !== '' && (isMin(it.n) || s.b !== '')) chk(i, j) }
     function chk(i, j) { const s = S.act.items[i].sets[j]; if (!s.d) { const pp = prev(S.act.t, S.act.items[i].n), q = pp[j] || pp[pp.length - 1]; if (q) { if (s.a === '') s.a = q.a; if (s.b === '') s.b = q.b } } s.d = s.d ? 0 : 1; const it = S.act.items[i], nx = S.act.items[i + 1], mid = it.ss && nx && nx.ss === it.ss, rs = rv(S.act.t); if (s.d && rs && !mid) rEnd = Date.now() + rs * 1000; save(); draw() }
     function rt(d, x) { rEnd = x ? 0 : Math.max(Date.now(), rEnd) + d * 1000 }
     let cx = null, cxv = '', cxm = '';
@@ -433,7 +434,7 @@
     function cfm() { return `<div class="sheet" style="align-items:center" onclick="if(event.target===this){cf=null;draw()}"><div style="border-radius:18px;max-width:340px;width:calc(100% - 32px);margin:0 auto;padding:18px;background:var(--card);border:1px solid var(--line)"><b>${cf.m}</b><div class="row" style="margin-top:16px"><button class="btn sp" onclick="cf=null;draw()">Cancel</button><button class="btn sp" style="background:#d33;border-color:#d33;color:#fff" onclick="cfGo()">${cf.b}</button></div></div></div>` }
     function finish() {
       rmsg = ''; const a = S.act; a.items.forEach(i => i.sets = i.sets.filter(s => s.d)); a.items = a.items.filter(i => i.sets.length); if (!a.items.length) { S.act = null; save(); draw(); return }
-      S.hist.unshift({ id: a.st, t: a.t, date: new Date().toISOString(), dur: Math.round((Date.now() - a.st) / 60000), items: a.items }); S.act = null; rEnd = 0; save(); view = 'hist'; draw(); if (S.sync && S.sync.url && S.sync.token) push()
+      S.hist.unshift({ id: a.st, t: a.t, date: new Date().toISOString(), dur: Math.round((Date.now() - a.st) / 60000), items: a.items }); S.act = null; rEnd = 0; rel(); save(); view = 'hist'; draw(); if (S.sync && S.sync.url && S.sync.token) push()
     }
     function summ(h) {
       const f = T[h.t].f; let n = 0, v = 0, m = 0, k = 0; h.items.forEach(i => i.sets.forEach(s => { n++; if (h.t === 'weights') v += s.a * s.b; else { m += h.t === 'cardio' || h.t === 'ballet' ? s.a || 0 : 0; k += h.t === 'cardio' ? s.b || 0 : 0 } }));
@@ -456,7 +457,7 @@
       const A = S.act, t = T[A.t]; return `<div class="row"><h1 class="sp">${t.e} ${t.l}</h1><span id="el" style="font-size:24px;font-weight:700;font-variant-numeric:tabular-nums"></span><button class="btn" onclick="arm('x',()=>{S.act=null;rEnd=0;save();draw()})">${armed === 'x' ? 'Tap again' : 'Discard'}</button></div>
 ${A.items.map((it, i) => `<div class="card" style="${ssLab(A.items, i) ? 'border-left:6px solid ' + ssCol(A.items, i) + (ssMid(A.items, i) ? ';margin-bottom:3px' : '') : ''}"><div class="ex"><div class="th" style="background:${col(A.t)}">${GE[it.g] || '⭐'}</div><div class="sp"><b>${it.n}</b>${ssLab(A.items, i) ? `<div class="mute" style="color:${ssCol(A.items, i)};font-weight:700">Superset ${ssLab(A.items, i)}</div>` : ''}</div>${A.t === 'weights' && i > 0 ? `<button class="btn" onclick="ssT(S.act.items,${i});save();draw()">${it.ss && it.ss === A.items[i - 1].ss ? '🔗 Linked' : '🔗 Link'}</button>` : ''}<button class="btn" onclick="S.act.items.splice(${i},1);save();draw()">✕</button></div>${sg(A.t, it.n)}
 <div class="sets"><span>Set</span><span class="prev">Last</span><span class="prev">${isMin(it.n) ? 'min' : fl(A.t, 0)}</span><span class="prev">${isMin(it.n) ? '' : fl(A.t, 1)}</span><span></span>
-${it.sets.map((s, j) => { const p = prev(A.t, it.n)[j]; return `<span class="prev">${j + 1}</span><span class="prev">${p ? (isMin(it.n) ? p.a + 'm' : p.a + '×' + p.b) : '–'}</span><input type="number" inputmode="decimal" placeholder="${p ? p.a : ''}" value="${s.a}" oninput="inp(${i},${j},'a',this.value)">${isMin(it.n) ? '<span></span>' : `<input type="number" inputmode="decimal" placeholder="${p ? p.b : ''}" value="${s.b}" oninput="inp(${i},${j},'b',this.value)">`}<button class="chk ${s.d ? 'on' : ''}" onclick="chk(${i},${j})">✓</button>` }).join('')}</div>
+${it.sets.map((s, j) => { const p = prev(A.t, it.n)[j]; return `<span class="prev">${j + 1}</span><span class="prev">${p ? (isMin(it.n) ? p.a + 'm' : p.a + '×' + p.b) : '–'}</span><input type="number" inputmode="decimal" placeholder="${p ? p.a : ''}" value="${s.a}" oninput="inp(${i},${j},'a',this.value)" onchange="doneInp(${i},${j})">${isMin(it.n) ? '<span></span>' : `<input type="number" inputmode="decimal" placeholder="${p ? p.b : ''}" value="${s.b}" oninput="inp(${i},${j},'b',this.value)" onchange="doneInp(${i},${j})">`}<button class="chk ${s.d ? 'on' : ''}" onclick="chk(${i},${j})">✓</button>` }).join('')}</div>
 ${A.t === 'agility' && !isMin(it.n) ? `<button class="btn full" style="background:var(--a);border-color:var(--a);color:#fff" onclick="startW(${i})">▶ Start timer · ${wOf(it, Math.max(0, it.sets.findIndex(x => !x.d)))}s work / ${rv('agility')}s rest</button>` : ''}<button class="btn full" onclick="addSet(${i})">+ Add set</button></div>`).join('')}
 <button class="btn p full" onclick="sheet='pick';draw()">+ Add ${A.t === 'ballet' ? 'segment' : A.t === 'weights' ? 'exercise' : A.t === 'agility' ? 'drill' : 'activity'}</button>
 ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><input class="q" id="rn" placeholder="Name this routine, e.g. Push Day" style="margin:0"><button class="btn" onclick="saveRt()">Save</button></div>${rmsg ? `<div class="mute" style="margin-top:6px">${rmsg}</div>` : ''}</div>` : ''}<button class="btn p full" style="background:var(--c);border-color:var(--c);color:#fff" onclick="finish()">Finish session</button>
@@ -474,7 +475,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
 <div class="mute">${lb}: ${Math.round(v[0])} → <b style="color:var(--ink)">${Math.round(v[v.length - 1])}</b> over ${v.length} session${v.length > 1 ? 's' : ''}</div></div>`
     }
     function saveRt() { const nm = (($('rn') || {}).value || '').trim(); if (!nm) { rmsg = 'Type a name first'; draw(); return } S.rt = S.rt || []; S.rt.push({ id: Date.now(), t: S.act.t, name: nm, items: S.act.items.map(i => ({ n: i.n, g: i.g, c: i.sets.length, ss: i.ss || 0 })) }); rmsg = 'Saved ✓ It will appear on the Log screen'; save(); draw() }
-    function runRt(id) { const r = (S.rt || []).find(x => x.id === id); if (!r) return; rmsg = ''; S.act = { t: r.t, st: Date.now(), items: r.items.map(i => { const p = prev(r.t, i.n); return { n: i.n, g: i.g, ss: i.ss || 0, w: i.w || 0, sets: Array.from({ length: i.c }, () => ({ a: i.w || '', b: i.r === undefined ? '' : i.r, d: 0 })) } }) }; save(); view = 'log'; draw() }
+    function runRt(id) { const r = (S.rt || []).find(x => x.id === id); if (!r) return; rmsg = ''; S.act = { t: r.t, st: Date.now(), items: r.items.map(i => { const p = prev(r.t, i.n); return { n: i.n, g: i.g, ss: i.ss || 0, w: i.w || 0, sets: Array.from({ length: i.c }, () => ({ a: i.w || '', b: i.r === undefined ? '' : i.r, d: 0 })) } }) }; save(); view = 'log'; lock(); draw() }
     const rv = t => (S.rest && S.rest[t] != null) ? S.rest[t] : T[t].rest;
     let smsg = '';
     const pay = () => ({ hist: S.hist, custom: S.custom, rt: S.rt || [], unit: S.unit, rest: S.rest || {} });
@@ -572,8 +573,10 @@ ${mine()}<div class="card"><b>Rest timer</b>${['weights', 'agility'].map(t => `<
     const ag = () => S.act && S.act.t === 'agility';
     function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .25; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) { } }
     const vib = p => { try { navigator.vibrate && navigator.vibrate(p) } catch (e) { } };
-    async function lock() { try { if (!wl) wl = await navigator.wakeLock.request('screen') } catch (e) { } }
+    async function lock() { try { if (!wl && navigator.wakeLock) wl = await navigator.wakeLock.request('screen') } catch (e) { } }
     function rel() { try { wl && wl.release() } catch (e) { } wl = null }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.act) { wl = null; lock() } });
+    if (S.act) lock();
     const wOf = (it, j) => { const s = it.sets[j]; return s && +s.a > 0 ? +s.a : (s && +s.b > 0 ? +s.b : (+it.w > 0 ? +it.w : 30)) };
     function nextSet(ex) { const L = S.act.items; for (let i = 0; i < L.length; i++)for (let j = 0; j < L[i].sets.length; j++)if (!L[i].sets[j].d && !(ex && ex[0] === i && ex[1] === j)) return [i, j]; return null }
     function begin(i, j) { const it = S.act.items[i]; wDur = wOf(it, j); wi = i; wj = j; ph = 'w'; wEnd = Date.now() + wDur * 1000; rEnd = 0; lastTick = 0; chain = true; beep(880, .2); vib(150); lock(); tick() }
