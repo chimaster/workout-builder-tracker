@@ -488,6 +488,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
       const c = S.sync || {}; if (!c.url || !c.token) { smsg = 'Enter the web app URL and token first'; draw(); return } smsg = 'Restoring…'; draw();
       try { const r = await fetch(c.url + '?token=' + encodeURIComponent(c.token)); const j = await r.json(); if (!j.ok) { smsg = 'Failed: ' + String(j.error || 'unknown').replace(/</g, '&lt;') } else { const d = j.data; S.hist = d.hist || []; S.custom = d.custom || []; S.rt = d.rt || []; S.unit = d.unit || S.unit; S.rest = d.rest || {}; save(); smsg = 'Restored ' + S.hist.length + ' sessions ✓' } } catch (e) { smsg = 'Could not reach Google. Check the URL.' } draw()
     }
+
     let ed = null, emsg = '', rep = null;
     const esc = s => String(s).replace(/</g, '&lt;').replace(/"/g, '&quot;');
     function newRt() { ed = { id: null, t: 'weights', name: '', items: [] }; emsg = ''; view = 'edit'; draw() }
