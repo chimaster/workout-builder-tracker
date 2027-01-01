@@ -8,9 +8,12 @@
     content="A personal workout builder and tracker for logging weights, agility, ballet and cardio sessions. Pick exercises from a searchable library, log sets with a checkmark, use a rest timer, and view history and progress stats. Similar to the Hevy app.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --bg: #eef1f4;
       --card: #fff;
       --ink: #14202b;
@@ -403,7 +406,7 @@
     let S; try { S = JSON.parse(localStorage.getItem('sl1')) } catch (e) { }
     S = S || { unit: 'lb', custom: [], hist: [], act: null };
     const save = () => { try { localStorage.setItem('sl1', JSON.stringify(S)) } catch (e) { } };
-    let view = 'rt', sheet = null, armed = null, rEnd = 0, rmsg = '';
+    let view = S.act ? 'log' : 'rt', sheet = null, armed = null, rEnd = 0, rmsg = '';
     const $ = id => document.getElementById(id);
     const TK = () => Object.keys(T).filter(k => !T[k].hide);
     const col = t => `var(${T[t].col})`;
@@ -495,7 +498,7 @@ ${A.items.length ? `<div class="card" style="margin-top:10px"><div class="row"><
     function editRt(id) { ed = JSON.parse(JSON.stringify(S.rt.find(x => x.id === id))); ed.items.forEach(i => { if (i.r === undefined) i.r = ''; if (i.w === undefined) i.w = '' }); emsg = ''; view = 'edit'; draw() }
     function setT(k) { if (ed.items.length && ed.t !== k) return; ed.t = k; draw() }
     function saveEd() { const nm = ed.name.trim(); if (!nm || !ed.items.length) { emsg = 'Add a name and at least one exercise first'; draw(); return } ed.name = nm; S.rt = S.rt || []; if (ed.id) { S.rt = S.rt.map(x => x.id === ed.id ? ed : x) } else { ed.id = Date.now(); S.rt.push(ed) } save(); emsg = ''; ed = null; view = 'rt'; draw() }
-    function rtv() { const R = S.rt || [], card = r => `<div class="card" style="margin:0;min-width:0;display:flex;flex-direction:column;justify-content:space-between"><div class="row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp" style="min-width:0"><b style="word-break:break-word">${esc(r.name)}</b><div class="mute">${T[r.t].l} · ${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div></div><div class="row" style="margin-top:8px;flex-wrap:wrap">${S.act ? '<span class="mute sp">Finish or discard your current session to start this</span>' : `<button class="btn p sp" style="padding:8px 10px" onclick="runRt(${r.id})">Start</button>`}<button class="btn" style="padding:8px 10px" onclick="editRt(${r.id})">Edit</button><button class="btn" style="padding:8px 10px" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div></div>`; return `<div class="row"><h1 class="sp">Routines</h1><button class="btn p" onclick="newRt()">+ New</button></div><div class="row" style="margin-bottom:10px"><button class="btn sp" onclick="view='hist';draw()">History</button><button class="btn sp" onclick="view='stats';draw()">Stats</button><button class="btn sp" onclick="view='cfg';draw()">Configuration</button></div>${R.length ? TK().map(t => { const g = R.filter(r => r.t === t).sort((a, b) => a.name.localeCompare(b.name)); return g.length ? `<h2>${T[t].e} ${T[t].l}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:12px">${g.map(card).join('')}</div>` : '' }).join('') : '<div class="card mute">No routines yet. Tap + New to build one.</div>'}` }
+    function rtv() { const R = S.rt || [], card = r => `<div class="card" style="margin:0;min-width:0;display:flex;flex-direction:column;justify-content:space-between"><div class="row"><div class="th" style="background:${col(r.t)}">${T[r.t].e}</div><div class="sp" style="min-width:0"><b style="word-break:break-word">${esc(r.name)}</b><div class="mute">${T[r.t].l} · ${r.items.length} items · ${r.items.reduce((x, i) => x + i.c, 0)} sets</div></div></div><div class="row" style="margin-top:8px;flex-wrap:wrap">${S.act ? '<span class="mute sp">Finish or discard your current session to start this</span>' : `<button class="btn p sp" style="padding:8px 10px" onclick="runRt(${r.id})">Start</button>`}<button class="btn" style="padding:8px 10px" onclick="editRt(${r.id})">Edit</button><button class="btn" style="padding:8px 10px" onclick="arm('r${r.id}',()=>{S.rt=S.rt.filter(x=>x.id!==${r.id});save();draw()})">${armed === 'r' + r.id ? 'Sure?' : '🗑'}</button></div></div>`; return `<div class="row"><h1 class="sp">Routines</h1><button class="btn p" onclick="newRt()">+ New</button></div><div class="row" style="margin-bottom:10px"><button class="btn sp" onclick="view='hist';draw()">History</button><button class="btn sp" onclick="view='stats';draw()">Stats</button><button class="btn sp" onclick="view='cfg';draw()">Configuration</button></div>${S.act ? `<button class="btn p full" style="margin-bottom:10px" onclick="view='log';draw()">▶ Resume active ${T[S.act.t].l} session</button>` : ''}${R.length ? TK().map(t => { const g = R.filter(r => r.t === t).sort((a, b) => a.name.localeCompare(b.name)); return g.length ? `<h2>${T[t].e} ${T[t].l}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:12px">${g.map(card).join('')}</div>` : '' }).join('') : '<div class="card mute">No routines yet. Tap + New to build one.</div>'}` }
     function blocks(L) { const B = []; for (let i = 0; i < L.length;) { let j = i; if (L[i].ss) while (L[j + 1] && L[j + 1].ss === L[i].ss) j++; B.push([i, j]); i = j + 1 } return B }
     function dstart(e, i) {
       e.preventDefault(); const h = e.currentTarget, cards = [...document.querySelectorAll('.dc')], B = blocks(ed.items), bi = B.findIndex(b => i >= b[0] && i <= b[1]), blk = B[bi], sy = () => window.scrollY;
